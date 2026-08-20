@@ -4,7 +4,7 @@ This is a simple linux console client for pCloud cloud storage.
 
 ## Required libraries 
 [Zlib](http://zlib.net/)  A Massively Spiffy Yet Delicately Unobtrusive Compression Library.  
-[Boost](http://www.boost.org/) Boost system and boost program options libraries used.  
+[Boost](http://www.boost.org/) Boost program options library used (header-only since boost 1.69).  
 [Pthread](http://www.gnu.org/)   
 [Fuse](https://github.com/libfuse/libfuse) Filesystem in Userspace.  
   
@@ -12,11 +12,11 @@ Also requires
 [CMake](https://cmake.org/) build system.  
 
 On Ubuntu you can run the following command:  
-> sudo apt-get install cmake zlib1g-dev libboost-system-dev libboost-program-options-dev libpthread-stubs0-dev libfuse-dev libudev-dev
+> sudo apt-get install cmake zlib1g-dev libboost-program-options-dev libpthread-stubs0-dev libfuse-dev libudev-dev
 
 ## Build steps
 
-> sudo apt-get install cmake zlib1g-dev libboost-system-dev libboost-program-options-dev libpthread-stubs0-dev libfuse-dev libudev-dev fuse build-essential git
+> sudo apt-get install cmake zlib1g-dev libboost-program-options-dev libpthread-stubs0-dev libfuse-dev libudev-dev fuse build-essential git
 > mkdir console-client   
 > git clone https://github.com/pcloudcom/console-client.git ./console-client/  
 > cd ./console-client/pCloudCC/   
@@ -24,15 +24,26 @@ On Ubuntu you can run the following command:
 > make clean    
 > make fs     
 > cd ../mbedtls/   
-> cmake .      
+> cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .    # flag required by CMake 4.0+
 > make clean     
 > make       
 > cd ../..      
-> cmake .    
+> cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .
 > make      
 > sudo make install     
 > sudo ldconfig     
 > pcloudcc -u username -p       
+
+Note: the `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` flag is required with CMake 4.0+
+(e.g. Ubuntu 25.04+); with CMake 3.28-3.31 (e.g. Ubuntu 24.04) a plain
+`cmake .` only emits a deprecation warning, and with older versions it works
+as before.
+
+Since the binary is built with `RUNPATH=$ORIGIN`, `pcloudcc` and
+`libpcloudcc_lib.so` may be copied together into any directory and run
+from there (e.g. `/opt/pcloud`) without installing. When using
+`make install` on distros without a merged /usr, the library is installed
+to a non-standard path; copying both files is simpler in that case.
 
 ## Usage
 Terminal command is pcloudcc and -h option prints short options description.

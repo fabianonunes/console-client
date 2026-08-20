@@ -7,6 +7,7 @@
 #include "ptools.h"
 #include "psettings.h"
 #include "plibs.h"
+#include "stdio.h"
 #include "string.h"
 #include "stdlib.h"
 #include "pnetlibs.h"

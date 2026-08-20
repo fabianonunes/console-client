@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 2.6)
 project(pcloudcc)
 
+# resolve libpcloudcc_lib.so relative to the executable so the pair
+# can be copied to any directory (e.g. /opt/pcloud)
+set(CMAKE_BUILD_WITH_INSTALL_RPATH ON)
+set(CMAKE_INSTALL_RPATH "$ORIGIN")
+
 #INCLUDE(CPack)
 
 set(Boost_USE_STATIC_LIBS ON)

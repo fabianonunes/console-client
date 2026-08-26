@@ -1,38 +1,47 @@
 # pCloud Console Client
 
-This is a simple linux console client for pCloud cloud storage. 
+This is a simple Linux console client for pCloud cloud storage.
 
-## Required libraries 
-[Zlib](http://zlib.net/)  A Massively Spiffy Yet Delicately Unobtrusive Compression Library.  
-[Boost](http://www.boost.org/) Boost program options library used (header-only since boost 1.69).  
-[Pthread](http://www.gnu.org/)   
-[Fuse](https://github.com/libfuse/libfuse) Filesystem in Userspace.  
-  
-Also requires   
-[CMake](https://cmake.org/) build system.  
+## Required libraries
 
-On Ubuntu you can run the following command:  
-> sudo apt-get install cmake zlib1g-dev libboost-program-options-dev libpthread-stubs0-dev libfuse-dev libudev-dev
+- [Zlib](http://zlib.net/) — A Massively Spiffy Yet Delicately Unobtrusive Compression Library.
+- [Boost](http://www.boost.org/) — Boost program options library used (header-only since Boost 1.69).
+- [Pthread](http://www.gnu.org/)
+- [Fuse](https://github.com/libfuse/libfuse) — Filesystem in Userspace.
+
+Also requires the [CMake](https://cmake.org/) build system.
+
+On Ubuntu you can run the following command:
+
+```bash
+sudo apt-get install cmake zlib1g-dev libboost-program-options-dev libpthread-stubs0-dev libfuse-dev libudev-dev
+```
 
 ## Build steps
 
-> sudo apt-get install cmake zlib1g-dev libboost-program-options-dev libpthread-stubs0-dev libfuse-dev libudev-dev fuse build-essential git
-> mkdir console-client   
-> git clone https://github.com/pcloudcom/console-client.git ./console-client/  
-> cd ./console-client/pCloudCC/   
-> cd lib/pclsync/        
-> make clean    
-> make fs     
-> cd ../mbedtls/   
-> cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .    # flag required by CMake 4.0+
-> make clean     
-> make       
-> cd ../..      
-> cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .
-> make      
-> sudo make install     
-> sudo ldconfig     
-> pcloudcc -u username -p       
+```bash
+sudo apt-get install cmake zlib1g-dev libboost-program-options-dev libpthread-stubs0-dev libfuse-dev libudev-dev fuse build-essential git
+mkdir console-client
+git clone https://github.com/pcloudcom/console-client.git ./console-client/
+cd ./console-client/pCloudCC/
+
+cd lib/pclsync/
+make clean
+make fs
+cd ../mbedtls/
+
+cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .    # flag required by CMake 4.0+
+make clean
+make
+cd ../..
+
+cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .
+make
+sudo make install
+sudo ldconfig
+
+pcloudcc -u username -p
+```
 
 Note: the `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` flag is required with CMake 4.0+
 (e.g. Ubuntu 25.04+); with CMake 3.28-3.31 (e.g. Ubuntu 24.04) a plain
@@ -46,75 +55,96 @@ from there (e.g. `/opt/pcloud`) without installing. When using
 to a non-standard path; copying both files is simpler in that case.
 
 ## Usage
-Terminal command is pcloudcc and -h option prints short options description.
-> ./pcloudcc -h  
->  pCloud console client v.2.0.1  
->Allowed options:  
->  -h [ --help ]             produce help message  
->  -u [ --username ] arg     pCloud account name  
->  -p [ --password ]         pCloud account password  
->  -c [ --crypto ] arg       Crypto password  
->  -y [ --passascrypto ] arg Use user password as crypto password also.  
->  -d [ --daemonize ]        Daemonize the process.  
->  -o [ --commands  ]        Parent stays alive and processes commands.   
->  -m [ --mountpoint ] arg   Mount point where drive to be mounted.  
->  -k [ --commands_only ]    Daemon already started pass only commands.  
->  -n [ --newuser ]          Switch if this is a new user to be registered.  
->  -s [ --savepassword ]     Save password in database.  
 
+Terminal command is `pcloudcc` and the `-h` option prints a short options description.
 
-Also there are several commands that the running service can execute. Commands are passed using 
-> pcloudcc -k 
+```
+$ ./pcloudcc -h
+pCloud console client v.2.0.1
+Allowed options:
+  -h [ --help ]             produce help message
+  -u [ --username ] arg     pCloud account name
+  -p [ --password ]         pCloud account password
+  -c [ --crypto ] arg       Crypto password
+  -y [ --passascrypto ] arg Use user password as crypto password also.
+  -d [ --daemonize ]        Daemonize the process.
+  -o [ --commands  ]        Parent stays alive and processes commands.
+  -m [ --mountpoint ] arg   Mount point where drive to be mounted.
+  -k [ --commands_only ]    Daemon already started pass only commands.
+  -n [ --newuser ]          Switch if this is a new user to be registered.
+  -s [ --savepassword ]     Save password in database.
+```
 
-or  starting the daemon with -o. 
+Also there are several commands that the running service can execute. Commands are passed using:
 
-Available commands are : startcrypto <crypto pass>, stopcrypto, finalize, q, quit  
-- startcrypto <crypto pass> - starts cripto using given password.
--  stopcrypto – stops the crypto.
--   finalize – stops the running daemon.
-- quit, q  - exits the current client. Daemon stays alive.
+```bash
+pcloudcc -k
+```
 
+or by starting the daemon with `-o`.
 
-Example usage scenario:  
-- Start the service manually
+Available commands are: `startcrypto <crypto pass>`, `stopcrypto`, `finalize`, `q`, `quit`
 
-> pcloudcc -u example@myemail.com -p -s   
+- `startcrypto <crypto pass>` — starts crypto using the given password.
+- `stopcrypto` — stops the crypto.
+- `finalize` — stops the running daemon.
+- `quit`, `q` — exits the current client. Daemon stays alive.
 
-Enter password and  use -s switch to save the password. 
+Example usage scenario:
 
-- Verify that file system starts and mounts normally. If you don't have existing user use -n switch to register new user:  
+- Start the service manually:
 
-> pcloudcc -u example@myemail.com -p -s -n
+  ```bash
+  pcloudcc -u example@myemail.com -p -s
+  ```
 
-Notice that a new user may take a while to mount. Please, be patient.   
+  Enter password and use the `-s` switch to save the password.
+
+- Verify that the file system starts and mounts normally. If you don't have an existing user, use the `-n` switch to register a new user:
+
+  ```bash
+  pcloudcc -u example@myemail.com -p -s -n
+  ```
+
+  Notice that a new user may take a while to mount. Please be patient.
 
 - Start the daemon service:
 
-> pcloudcc -u example@myemail.com -d  
+  ```bash
+  pcloudcc -u example@myemail.com -d
+  ```
 
-- Verify file system is mounted.  
+- Verify the file system is mounted.
 
-- At that point you can test passing some commands.
+- At that point you can test passing some commands:
 
-> pcloudcc -u example@myemail.com -k  
+  ```bash
+  pcloudcc -u example@myemail.com -k
+  ```
 
-Or starting the daemon with -o. Test unlocking and locking crypto if you have subscription for it.   
+  Or start the daemon with `-o`. Test unlocking and locking crypto if you have a subscription for it.
 
-- Quit the client. Congratulations, your pcloud console client works properly.  You can now add “pcloudcc -u example@myemail.com -d” command in you startup scripts  and thous mount the file system on startup.  
+- Quit the client. Congratulations, your pCloud console client works properly. You can now add the `pcloudcc -u example@myemail.com -d` command to your startup scripts and thus mount the file system on startup.
 
-**Notice that stopping daemon will break pending background transfers!**
+**Notice that stopping the daemon will break pending background transfers!**
 
-Current version of `pcloudcc` doesn't support command to check if threre are pending transfers.
-Locally cached files are located under `~/.pcloud/Cache` dir. When there is only one file `~/.pcloud/Cache/cached` (ususally big sized) this mean that transfers are completed.
+The current version of `pcloudcc` doesn't support a command to check whether there are pending transfers.
+Locally cached files are located under the `~/.pcloud/Cache` directory. When there is only one file,
+`~/.pcloud/Cache/cached` (usually large), this means transfers are complete.
 
 ## Debian
-To create a debian package form the source use:  
-> debuild -i -us -uc -b  
 
-## Older pre-built packages (no EU server supprt)
-- Ubuntu 18.04 64 bit
+To create a Debian package from the source, use:
+
+```bash
+debuild -i -us -uc -b
+```
+
+## Older pre-built packages (no EU server support)
+
+- Ubuntu 18.04 64 bit —
   [pcloudcc_2.1.0-1_amd64_ubuntu.18.04.deb](https://my.pcloud.com/publink/show?code=XZvLyi7Zsz7t1H0aYIFiawL4LSgN3uxLBUJX)
-- Debian 9.9 64 bit
+- Debian 9.9 64 bit —
   [pcloudcc_2.1.0-1_amd64_debian.9.9.deb](https://my.pcloud.com/publink/show?code=XZYVyi7ZseHyB89XXK0lVAdyy0AwQYl7osU7)
-- Debian 9.9 32 bit
+- Debian 9.9 32 bit —
   [pcloudcc_2.1.0-1_i386_debian.9.9.deb](https://my.pcloud.com/publink/show?code=XZuVyi7ZLevxTwQKGrSrxp8uIrQodBwDfX67)

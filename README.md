@@ -37,10 +37,6 @@ cd ../..
 
 cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 .
 make
-sudo make install
-sudo ldconfig
-
-pcloudcc -u username -p
 ```
 
 Note: the `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` flag is required with CMake 4.0+
@@ -48,11 +44,41 @@ Note: the `-DCMAKE_POLICY_VERSION_MINIMUM=3.5` flag is required with CMake 4.0+
 `cmake .` only emits a deprecation warning, and with older versions it works
 as before.
 
+**Rebuilding after changes in `lib/pclsync`:** the top-level `make` does not
+track changes inside `lib/pclsync` (it links the prebuilt `psynclib.a`), so
+after editing any file there (e.g. `psettings.h`) run again:
+
+```bash
+(cd lib/pclsync && make clean && make fs)
+make
+```
+
+## Installing
+
+### Debian package (recommended)
+
+From `pCloudCC/`, after `make`:
+
+```bash
+cpack -G DEB
+sudo apt install ./pcloudcc_2.0.2_amd64.deb
+```
+
+This installs `/usr/bin/pcloudcc` and `/usr/lib/libpcloudcc_lib.so`, with
+dependencies (libfuse2, libudev, ...) detected automatically. It replaces the
+old upstream `pcloudcc 2.0.1-1` package. To bump the version, change
+`CPACK_PACKAGE_VERSION` in `CMakeLists.txt`.
+
+Avoid mixing it with `sudo make install`: that installs a second copy under
+`/usr/local`, which comes first in `PATH` and hides the packaged one, and leaves
+a root-owned `install_manifest.txt` that makes later `cpack` runs fail
+(`rm -f install_manifest.txt` fixes it).
+
+### Without installing
+
 Since the binary is built with `RUNPATH=$ORIGIN`, `pcloudcc` and
 `libpcloudcc_lib.so` may be copied together into any directory and run
-from there (e.g. `/opt/pcloud`) without installing. When using
-`make install` on distros without a merged /usr, the library is installed
-to a non-standard path; copying both files is simpler in that case.
+from there (e.g. `/opt/pcloud`), or run straight from the build directory.
 
 ## Usage
 
@@ -132,13 +158,79 @@ The current version of `pcloudcc` doesn't support a command to check whether the
 Locally cached files are located under the `~/.pcloud/Cache` directory. When there is only one file,
 `~/.pcloud/Cache/cached` (usually large), this means transfers are complete.
 
-## Debian
+## Running as a systemd user service
 
-To create a Debian package from the source, use:
+First log in interactively once, so the auth token is saved in `~/.pcloud/data.db`
+(answer the 2FA prompt if the account has it; the device is marked trusted):
 
 ```bash
-debuild -i -us -uc -b
+pcloudcc -u example@myemail.com -p -s
 ```
+
+Wait for status `READY`, stop with Ctrl+C, then create
+`~/.config/systemd/user/pcloudcc.service`:
+
+```ini
+[Unit]
+Description=pCloud console client (FUSE mount)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/pcloudcc -u example@myemail.com
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+```
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now pcloudcc.service
+journalctl --user -u pcloudcc.service -f
+```
+
+The service has no terminal, so it cannot ask for a password or 2FA code. If
+pCloud revokes the token (`BAD_LOGIN_TOKEN` in the journal), stop the service,
+log in interactively again as above, and start it.
+
+Note that `pcloudcc` renames its process, so in `ps`/`pgrep` it shows up as
+`pCloudDrive`, not as `pcloudcc`.
+
+## Troubleshooting
+
+The library writes a debug log to `/tmp/psync_err.log`; the server error code
+is in lines like `userinfo returned error 2000 Log in failed.`
+
+- **`init failed`** — `~/.pcloud/data.db` is locked by another running
+  instance (usually the systemd service; look for a `pCloudDrive` process).
+  Stop it first: `systemctl --user stop pcloudcc.service`.
+- **`BAD_LOGIN_DATA` with the right password** (error 2000) — wrong region.
+  This fork defaults to the US servers (`binapi.pcloud.com`, location 1, see
+  `PSYNC_API_HOST` and `PSYNC_LOCATIONID_DEFAULT` in `lib/pclsync/psettings.h`).
+  Upstream switched the default to EU (`bineapi.pcloud.com`, location 2) in 2021,
+  and the library falls back to this default whenever a token is rejected, so a
+  US account gets stuck. For an EU account, set those back and rebuild
+  (including `lib/pclsync`).
+  You can check which region accepts your credentials with:
+
+  ```bash
+  read -rs PW; for h in api eapi; do echo "$h:"; curl -s "https://$h.pcloud.com/userinfo" \
+    --data-urlencode "username=example@myemail.com" --data-urlencode "password=$PW" \
+    --data "logout=1" | grep -E '"result"|"error"'; done; unset PW
+  ```
+
+  `2000` means wrong credentials or wrong region; `0` or a request for a code
+  (`1022`) means the credentials are valid in that region.
+- **Digest login** — pCloud no longer accepts `getdigest`/`passworddigest`
+  logins (they fail with 2000), so the password is sent in plain text inside
+  the TLS connection (`digest=0` in `lib/pclsync/pdiff.c`).
+- **Stuck in `CONNECTING` → `OFFLINE`** — usually SSL pinning: the log shows
+  `public key ... does not match any approved fingerprint`. pCloud rotated its
+  certificate and the binary is too old; the pinned key hashes are in
+  `lib/pclsync/psslcerts.h`. The old upstream 2.0.1 package (2018) has this problem.
 
 ## Older pre-built packages (no EU server support)
 

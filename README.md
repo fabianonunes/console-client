@@ -178,6 +178,8 @@ After=network-online.target
 
 [Service]
 Type=simple
+# clear a stale FUSE mount left by a crashed instance ("Transport endpoint is not connected")
+ExecStartPre=-/usr/bin/fusermount -uz %h/pCloudDrive
 ExecStart=/usr/bin/pcloudcc -u example@myemail.com
 Restart=on-failure
 RestartSec=5
@@ -207,6 +209,11 @@ is in lines like `userinfo returned error 2000 Log in failed.`
 - **`init failed`** — `~/.pcloud/data.db` is locked by another running
   instance (usually the systemd service; look for a `pCloudDrive` process).
   Stop it first: `systemctl --user stop pcloudcc.service`.
+- **`Transport endpoint is not connected` on `~/pCloudDrive`**, and
+  `fuse: missing mountpoint parameter` in the journal — a stale FUSE mount left
+  by an instance that died without unmounting. The client reaches `READY` but
+  cannot mount over it. Fix: `fusermount -uz ~/pCloudDrive`, then restart the
+  service (the `ExecStartPre` line above does this automatically).
 - **`BAD_LOGIN_DATA` with the right password** (error 2000) — wrong region.
   This fork defaults to the US servers (`binapi.pcloud.com`, location 1, see
   `PSYNC_API_HOST` and `PSYNC_LOCATIONID_DEFAULT` in `lib/pclsync/psettings.h`).

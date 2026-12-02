@@ -259,7 +259,7 @@ static psync_socket *get_connected_socket(){
   uint64_t result, userid, luserid, locationid;
   int saveauth, isbusiness, cryptosetup, digest, lid, isFirstLogin, intRes;
 
-  digest=1;
+  digest=0; /* pCloud no longer accepts getdigest/passworddigest logins (returns 2000); plain password over TLS works */
   psync_free(psync_my_2fa_token);
   auth=user=pass=psync_my_2fa_token=NULL;
   psync_is_business=0;

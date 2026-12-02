@@ -163,6 +163,8 @@ static char const * status2string (uint32_t status){
     case PSTATUS_SCANNING: return "SCANNING";
     case PSTATUS_USER_MISMATCH: return "USER_MISMATCH";
     case PSTATUS_ACCOUT_EXPIRED: return "ACCOUT_EXPIRED";
+    case PSTATUS_TFA_REQUIRED: return "TFA_REQUIRED";
+    case PSTATUS_VERIFY_REQUIRED: return "VERIFY_REQUIRED";
     default :return "Unrecognized status";
   }
 }
@@ -182,6 +184,28 @@ static void status_change(pstatus_t* status) {
 //std::cout << "Username: " <<  clib::pclsync_lib::get_lib().get_username().c_str() << "| Password: " << clib::pclsync_lib::get_lib().get_password().c_str() << std::endl;
     psync_set_user_pass(clib::pclsync_lib::get_lib().get_username().c_str(), clib::pclsync_lib::get_lib().get_password().c_str(), (int) clib::pclsync_lib::get_lib().save_pass_);
     std::cout << "logging in" << std::endl;
+  }
+  else if (status->status==PSTATUS_TFA_REQUIRED){
+    std::string code;
+    for (;;) {
+      std::cout << "Two-factor authentication code (or 'sms' to receive one by SMS): " << std::flush;
+      if (!std::getline(std::cin, code)) {
+        std::cout << "no 2FA code available (stdin closed), run interactively once with -s" << std::endl;
+        exit(1);
+      }
+      if (code != "sms")
+        break;
+      char *cc = NULL, *phone = NULL;
+      int r = psync_tfa_send_sms(&cc, &phone);
+      if (r == 0)
+        std::cout << "SMS sent to +" << (cc ? cc : "") << " " << (phone ? phone : "") << std::endl;
+      else
+        std::cout << "sending SMS failed, error " << r << std::endl;
+      psync_free(cc);
+      psync_free(phone);
+    }
+    // trusted=1: this device won't be asked for a code again
+    psync_tfa_set_code(code.c_str(), 1, 0);
   }
   else if (status->status==PSTATUS_BAD_LOGIN_DATA){
     if (!clib::pclsync_lib::get_lib().newuser_) {

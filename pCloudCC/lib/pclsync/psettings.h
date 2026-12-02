@@ -46,11 +46,11 @@
 //#define PSYNC_API_HOST     "ebinapi69.pcloud.com"
 //#define PSYNC_API_AHOST    "eapi69.pcloud.com"
 
-#define PSYNC_API_HOST     "bineapi.pcloud.com"
+#define PSYNC_API_HOST     "binapi.pcloud.com"  /* US region (locationid 1); EU is bineapi.pcloud.com (locationid 2) */
 #define PSYNC_API_PORT     80
 #define PSYNC_API_PORT_SSL 443
 
-#define PSYNC_API_AHOST     "eapi.pcloud.com"
+#define PSYNC_API_AHOST     "api.pcloud.com"
 #define PSYNC_API_APORT     8398
 #define PSYNC_API_APORT_SSL 8399
 
@@ -252,7 +252,7 @@
 #define PSYNC_MIN_LOCAL_FREE_SPACE ((uint64_t)2048*1024*1024)
 #define PSYNC_P2P_SYNC_DEFAULT 1
 #define PSYNC_AUTOSTARTFS_DEFAULT 1
-#define PSYNC_LOCATIONID_DEFAULT 2
+#define PSYNC_LOCATIONID_DEFAULT 1
 #define PSYNC_IGNORE_PATTERNS_DEFAULT ".DS_Store;\
 .DS_Store?;\
 .AppleDouble;\
